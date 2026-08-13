@@ -1,0 +1,52 @@
+{
+  "Comment": "Daily SWIFT payment reconciliation workflow",
+  "StartAt": "ValidateBatch",
+  "States": {
+    "ValidateBatch": {
+      "Type": "Task",
+      "Resource": "${BatchValidatorLambdaArn}",
+      "Retry": [{"ErrorEquals": ["States.TaskFailed"], "IntervalSeconds": 30, "MaxAttempts": 2, "BackoffRate": 2}],
+      "Next": "BronzeToSilver",
+      "Catch": [{"ErrorEquals": ["States.ALL"], "Next": "NotifyFailure"}]
+    },
+    "BronzeToSilver": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+      "Parameters": {
+        "JobName": "${BronzeToSilverJobName}",
+        "Arguments": {"--BUSINESS_DATE.$": "$.business_date"}
+      },
+      "Next": "SilverQualityGate",
+      "Catch": [{"ErrorEquals": ["States.ALL"], "Next": "NotifyFailure"}]
+    },
+    "SilverQualityGate": {
+      "Type": "Task",
+      "Resource": "${DataQualityLambdaArn}",
+      "Next": "SilverToGold",
+      "Catch": [{"ErrorEquals": ["States.ALL"], "Next": "NotifyFailure"}]
+    },
+    "SilverToGold": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+      "Parameters": {
+        "JobName": "${SilverToGoldJobName}",
+        "Arguments": {"--BUSINESS_DATE.$": "$.business_date"}
+      },
+      "Next": "NotifySuccess",
+      "Catch": [{"ErrorEquals": ["States.ALL"], "Next": "NotifyFailure"}]
+    },
+    "NotifySuccess": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::sns:publish",
+      "Parameters": {"TopicArn": "${SnsTopicArn}", "Subject": "SWIFT reconciliation succeeded", "Message.$": "States.JsonToString($)"},
+      "End": true
+    },
+    "NotifyFailure": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::sns:publish",
+      "Parameters": {"TopicArn": "${SnsTopicArn}", "Subject": "SWIFT reconciliation failed", "Message.$": "States.JsonToString($)"},
+      "Next": "FailPipeline"
+    },
+    "FailPipeline": {"Type": "Fail", "Cause": "A reconciliation stage failed"}
+  }
+}

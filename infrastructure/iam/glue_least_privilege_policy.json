@@ -1,0 +1,26 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "ReadBronze",
+      "Effect": "Allow",
+      "Action": ["s3:GetObject", "s3:ListBucket"],
+      "Resource": ["arn:aws:s3:::${BRONZE_BUCKET}", "arn:aws:s3:::${BRONZE_BUCKET}/*"]
+    },
+    {
+      "Sid": "WriteCuratedLayers",
+      "Effect": "Allow",
+      "Action": ["s3:GetObject", "s3:PutObject", "s3:DeleteObject", "s3:ListBucket"],
+      "Resource": [
+        "arn:aws:s3:::${SILVER_BUCKET}", "arn:aws:s3:::${SILVER_BUCKET}/*",
+        "arn:aws:s3:::${GOLD_BUCKET}", "arn:aws:s3:::${GOLD_BUCKET}/*"
+      ]
+    },
+    {
+      "Sid": "WriteLogs",
+      "Effect": "Allow",
+      "Action": ["logs:CreateLogGroup", "logs:CreateLogStream", "logs:PutLogEvents"],
+      "Resource": "arn:aws:logs:*:*:*"
+    }
+  ]
+}
