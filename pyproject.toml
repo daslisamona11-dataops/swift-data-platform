@@ -1,0 +1,9 @@
+[project]
+name = "swift-reconciliation-platform"
+version = "0.1.0"
+description = "Synthetic SWIFT payment reconciliation learning project"
+requires-python = ">=3.10"
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
